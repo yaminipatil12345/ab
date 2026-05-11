@@ -1,0 +1,74 @@
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score, classification_report
+
+# Load Air Quality dataset
+air = pd.read_csv(r"C:\Users\Lenovo\OneDrive\Desktop\DSBDA codes\Group B\Assignment-5\AirQualityUCI.csv", sep=';', decimal=',')
+
+# Load Heart dataset
+heart = pd.read_csv(r"C:\Users\Lenovo\OneDrive\Desktop\DSBDA codes\Group B\Assignment-5\heart.csv",sep=',')
+
+air.head()
+print("Air Dataset Info")
+air.info()
+
+print("\nHeart Dataset Info")
+heart.info()
+# Replace invalid values (-200 in air dataset)
+air.replace(-200, np.nan, inplace=True)
+
+# Fill missing values
+air.fillna(air.mean(numeric_only=True), inplace=True)
+
+# Check missing values
+print("Air Missing Values:\n", air.isnull().sum())
+
+# Heart dataset cleaning
+heart.fillna(heart.mean(numeric_only=True), inplace=True)
+
+print("Heart Missing Values:\n", heart.isnull().sum())
+# Combine numerical columns of both datasets
+air_numeric = air.select_dtypes(include=[np.number])
+
+combined = pd.concat([heart.reset_index(drop=True),
+                      air_numeric.reset_index(drop=True)], axis=1)
+
+combined.head()
+# Normalize heart dataset
+num_cols = heart.select_dtypes(include=np.number).columns
+
+heart_norm = heart.copy()
+heart_norm[num_cols] = (heart[num_cols] - heart[num_cols].min()) / (heart[num_cols].max() - heart[num_cols].min())
+display(heart_norm.head())
+# Remove duplicates
+air.dropna(axis=1, how='all', inplace=True)
+air.drop_duplicates(inplace=True)
+heart.drop_duplicates(inplace=True)
+
+# Example correction: remove negative values if any
+heart['chol'] = heart['chol'].abs()
+
+heart.head()
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
+
+# Features and target
+X = heart_norm.drop('target', axis=1)
+y = heart_norm['target']
+
+# Split dataset
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2,random_state=42)
+
+# Train model
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train, y_train)
+
+# Predict
+y_pred = model.predict(X_test)
+
+# Accuracy
+accuracy = accuracy_score(y_test, y_pred)
+print("Model Accuracy:", accuracy)
+
